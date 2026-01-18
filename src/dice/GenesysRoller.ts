@@ -90,7 +90,31 @@ export default class GenesysRoller {
 		skillId: string;
 		formula: string;
 		symbols: Record<string, number>;
-	}) {
+	}) 
+	{ if (actor && skillId && skillId !== '-') {
+        const skillEffects = actor.effects.filter(e =>
+            e.changes.some(c => c.key?.startsWith("genesys.pool.skill"))
+        );
+
+        for (const effect of skillEffects) {
+            for (const change of effect.changes) {
+                if (!change.key || !change.value) continue;
+
+                const effectValue = parseInt(change.value) || 0;
+
+                // Only apply self-targeted skill effects to this skill roll
+                if (change.key === 'genesys.pool.skill.self') {
+                    symbols.boost = (symbols.boost ?? 0) + effectValue;
+                    symbols.setback = (symbols.setback ?? 0); // optional, keep placeholder
+                }
+
+                // Target-based skill effects could be applied elsewhere if needed
+                // if (change.key === 'genesys.pool.skill.target') { ... }
+            }
+        }
+    }
+	}
+	{
 		const roll = new Roll(formula, { symbols });
 		await roll.evaluate();
 		const results = this.parseRollResults(roll);
